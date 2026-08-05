@@ -42,7 +42,7 @@ git push origin main
 ```
 
 ### 3. Initialize ArgoCD
-Run the setup script to install ArgoCD and its Image Updater.
+Run the setup script to install ArgoCD and its Image Updater
 
 **Linux / macOS:**
 ```bash

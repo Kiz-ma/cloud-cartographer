@@ -117,7 +117,13 @@ kubectl apply -f argocd/apps/cartographer-staging-app.yaml
 kubectl apply -f argocd/apps/cartographer-prod-app.yaml
 ```
 
-### 8. Accessing the Services (Port-Forwarding)
+### 8. Accessing the Services
+Once ArgoCD syncs the environments, your applications and tools are ready to be accessed.
+
+**Frontend Application Dashboard:**
+The primary application is exposed automatically via the NGINX Ingress Controller. You do not need to port-forward this.
+- Access Dev at: **http://dev.192.168.59.101.nip.io** *(Replace IP if your minikube IP is different)*
+
 To access the internal UI dashboards for the infrastructure tools, use `kubectl port-forward` in a separate terminal window:
 
 **ArgoCD UI:**
@@ -153,11 +159,18 @@ kubectl port-forward svc/vault -n vault 8200:8200
 ```
 
 ### 9. Load Testing (Locust)
-To generate the performance baseline for the infrastructure analysis, you can simulate traffic using the included Locust script. First, ensure the application is port-forwarded, then run Locust:
+To generate the performance baseline for the infrastructure analysis, you can simulate traffic using the included Locust script. First, you need to port-forward the application backend directly to your local machine:
+
+```bash
+kubectl port-forward svc/galaxy-dev-gitops-galaxy-backend -n dev 8000:8000
+```
+*(Note: If ArgoCD has synced the new name, the service will be called `cartographer-dev-cloud-cartographer-backend`)*
+
+Then, open a new terminal window and run Locust targeting the backend on port 8000:
 
 ```bash
 pip install locust
-locust -f scripts/load_test/locustfile.py --host=http://localhost:8080
+python -m locust -f scripts/load_test/locustfile.py --host=http://localhost:8000
 ```
 Open `http://localhost:8089` in your browser to start the simulated user traffic.
 

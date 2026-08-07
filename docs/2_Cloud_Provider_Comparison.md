@@ -1,0 +1,71 @@
+# Cloud Provider Comparison: AWS vs. GCP
+
+## 1. Service Mapping
+*Map each infrastructure component to equivalent services for both cloud providers.*
+
+| Infrastructure Component | AWS Service | GCP Service |
+| :--- | :--- | :--- |
+| **Compute (Sample App)** | EKS (Standard) | GKE (Standard) |
+| **Database** | Amazon RDS for PostgreSQL | Cloud SQL for PostgreSQL |
+| **Storage (Database, Logs)** | EBS (Elastic Block Store - hard drives) / S3 (Simple Storage Service - file storage) | Persistent Disk / Cloud Storage |
+| **Network** | VPC (Virtual Private Cloud - private network), NAT Gateway, Security Groups | VPC, Cloud NAT, Firewall Rules |
+| **Load Balancing (distributing traffic)** | ALB / NLB (Application / Network Load Balancers) | Cloud Load Balancing |
+| **VPN / Connectivity** | AWS Client VPN / Site-to-Site | Cloud VPN |
+| **Container Registry (where we store app code)** | Amazon ECR (Elastic Container Registry) | Google Artifact Registry |
+| **DNS (routing web addresses)** | Route 53 | Cloud DNS |
+| **Monitoring/Logging (if using cloud native)** | CloudWatch (N/A for this project as self-hosted monitoring is required) | Cloud Logging/Monitoring (N/A) |
+| **CI/CD (Automated code deployment)** | GitLab on EC2 / EKS | GitLab on Compute Engine / GKE |
+
+---
+
+## 2. Free Tier Analysis
+*List free tier limitations and durations.*
+
+### AWS Free Tier
+- **Limitations & Duration**: EC2 (750 hours/month of `t2.micro` or `t3.micro` basic servers), RDS (750 hours/month of `db.t3.micro` database + 20GB storage), ALB Load Balancers (750 hours/month) for the **first 12 months only**. EKS (Kubernetes Control Plane - the brain of the cluster) has **no free tier** ($0.10/hour). 
+- **Usage Caps**: ECR gives 500MB/month free. Data Egress (data sent to the internet) is 100GB/month free perpetually.
+- **Components operating within free tier**: Our baseline backend/frontend could run on a `t3.micro`, but our required **Monitoring stack (Loki/Prometheus) and 3 K8s node groups** will immediately exceed the RAM limits of the free tier and require larger nodes outside the free tier.
+
+### GCP Free Tier
+- **Limitations & Duration**: Compute Engine (1 `e2-micro` instance/month in specific US regions) free perpetually. GKE provides **one free zonal cluster control plane** per billing account (saving $73/month compared to AWS). Cloud SQL (PostgreSQL) has **no free tier**. Cloud Load Balancing has **no free tier**.
+- **Usage Caps**: Artifact Registry gives 0.5GB free. Data Egress (Standard Tier) gives 200GB/month free perpetually.
+- **Components operating within free tier**: Only the GKE Zonal cluster control plane and basic Egress will fit within the free tier. The compute nodes and PostgreSQL database will immediately incur costs.
+
+---
+
+## 3. Pricing Model Comparison
+*Explain trade-offs between pricing models based on the use case.*
+
+### On-Demand Pricing
+- **AWS**: High flexibility, pay-by-the-second, but the most expensive rate. Best for the `test` environment where workloads might be spun up and down.
+- **GCP**: Pay-by-the-second with no upfront commitment. Similarly expensive, but GCP automatically applies "Sustained Use Discounts" (up to 30%) on resources that run all month.
+
+### Spot / Preemptible Pricing
+- **AWS (Spot)**: Up to 90% discount on EC2 servers, but instances can be terminated by AWS with a 2-minute warning if they need the capacity back. Excellent for the `test` environment and the `tools` (CI/CD automated deployment runners) node group.
+- **GCP (Spot/Preemptible)**: Up to 91% discount. Preemptible instances last a maximum of 24 hours. Spot instances have no duration limit but can still be terminated anytime. Great for stateless workloads (workloads that don't need to save data locally).
+
+### Reserved / Committed Use
+- **AWS (Reserved Instances / Savings Plans)**: 1 or 3-year commitment yields up to 72% discount. Best for the `prod` environment's `main` and `monitoring` node groups, and the Prod RDS database, as they must run 24/7.
+- **GCP (Committed Use Discounts)**: 1 or 3-year commitment yields up to 57-70% discount. Same use-case as AWS; essential for long-term production predictability.
+
+---
+
+## 4. Supplementary / Hidden Costs
+*Identify additional operational costs.*
+
+- **Data Transfer (Ingress/Egress)**: Ingress is free. Egress to the internet costs ~$0.09/GB on both. Cross-AZ traffic (since Prod is High Availability) costs $0.01/GB in both directions between AZs on AWS and GCP.
+- **Storage Beyond Base Allocation (Backups, log accumulation)**: RDS/Cloud SQL automated backups consume storage. Loki logs stored in S3/GCS will incur storage and PUT/GET request costs.
+- **IP Address Charges (Public IPs)**: Both AWS and GCP charge ~$0.005/hour for in-use Public IPv4 addresses on NAT Gateways and Load Balancers.
+- **Load Balancing and DNS Costs**: ALB/Cloud Load Balancing have a fixed hourly fee (~$16-18/month) PLUS usage fees based on data processed (LCUs). Route53/Cloud DNS charge per hosted zone and per million queries.
+- **API Calls and Request Pricing**: S3/Cloud Storage charge per 1000 PUT/GET requests (relevant for Loki storing logs chunks).
+- **Required Management Services**: NAT Gateways (required since nodes cannot have public IPs) cost ~$32/month fixed + data processing fees on both clouds. EKS Control plane costs $73/month on AWS.
+
+---
+
+## 5. Official Pricing Documentation References
+- AWS Pricing Calculator: [https://calculator.aws/](https://calculator.aws/)
+- GCP Pricing Calculator: [https://cloud.google.com/products/calculator](https://cloud.google.com/products/calculator)
+- AWS EKS Pricing: [https://aws.amazon.com/eks/pricing/](https://aws.amazon.com/eks/pricing/)
+- GCP GKE Pricing: [https://cloud.google.com/kubernetes-engine/pricing](https://cloud.google.com/kubernetes-engine/pricing)
+- AWS Free Tier: [https://aws.amazon.com/free/](https://aws.amazon.com/free/)
+- GCP Free Tier: [https://cloud.google.com/free](https://cloud.google.com/free)

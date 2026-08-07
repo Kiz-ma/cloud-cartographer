@@ -4,6 +4,7 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+RUN go get github.com/ansrivas/fiberprometheus/v2
 RUN make build
 
 

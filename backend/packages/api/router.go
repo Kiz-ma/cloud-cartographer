@@ -9,6 +9,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/logger"
 	"github.com/gofiber/fiber/v2/middleware/requestid"
+	"github.com/ansrivas/fiberprometheus/v2"
 )
 
 func WithDB(fn func(c *fiber.Ctx, db *sql.DB) error, db *sql.DB) func(c *fiber.Ctx) error {
@@ -21,6 +22,10 @@ func httpServer(db *sql.DB) *fiber.App {
 	app := fiber.New()
 	app.Use(logger.New())
 	app.Use(requestid.New())
+
+	prometheus := fiberprometheus.New("backend")
+	prometheus.RegisterAt(app, "/metrics")
+	app.Use(prometheus.Middleware)
 
 	api := app.Group("/api")
 	api.Use(cors.New(cors.Config{

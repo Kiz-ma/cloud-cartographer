@@ -77,19 +77,19 @@ graph TD
   User["👤 End Users"]
   
   %% Ingress / Load Balancing Layer
-  subgraph Public Network (Ingress Layer)
+  subgraph IngressLayer ["Public Network (Ingress Layer)"]
     LB["⚖️ Load Balancer (ALB)"]
   end
 
   %% Application Core Layer (Private Subnet)
-  subgraph Private Application Network (Compute Nodes)
+  subgraph AppNetwork ["Private Application Network (Compute Nodes)"]
     FE["💻 Frontend (React-Nginx)"]
     BE["⚙️ Backend (Go Fiber)"]
     DB[("🗄️ Database (PostgreSQL)")]
   end
 
   %% Monitoring Layer (Dedicated Monitoring Node Group)
-  subgraph Private Monitoring Network
+  subgraph MonitorNetwork ["Private Monitoring Network"]
     Prom["📈 Prometheus Server"]
     Graf["📊 Grafana Dashboards"]
     Loki["📝 Loki Log Datastore"]
@@ -98,7 +98,7 @@ graph TD
   end
 
   %% CI/CD Component (Shared resources)
-  subgraph Shared Service Network
+  subgraph SharedNetwork ["Shared Service Network"]
     Registry["📦 Container Registry (ECR/GAR)"]
   end
 

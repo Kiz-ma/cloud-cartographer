@@ -59,7 +59,42 @@ We calculate egress based on Daily Active Sessions rather than peak load test th
 
 ---
 
-## 6. Official Pricing Documentation References
+## 6. Financial Cost Structures: CapEx vs. OpEx
+*Explain the differences between Capital Expenditure (CapEx) and Operational Expenditure (OpEx) in a cloud computing context.*
+
+- **CapEx (Capital Expenditure)**: Money spent upfront by a company to acquire, upgrade, and maintain physical assets (e.g., buying servers, building datacenters, UPS batteries, network routers). These are long-term assets depreciated over 3-5 years.
+- **OpEx (Operational Expenditure)**: Ongoing, day-to-day operational costs of running a business (e.g., utility bills, SaaS subscriptions, cloud host usage). You pay only for what you consume during a billing cycle.
+- **Migration Impact**: Shifting to AWS or GCP transitions the infrastructure model from a **CapEx-heavy** model (massive cash investment upfront to buy server clusters that might sit idle most of the time) to a flexible **OpEx-only** model (paying hourly or by the second for compute nodes). This allows the company to size services exactly to current traffic volumes, reducing wasted capital.
+
+---
+
+## 7. CI/CD Pipeline & Deployments Network Traffic Volumes
+*Document the calculated network traffic volumes for CI/CD pipelines, image registry builds, and git synchronization.*
+
+To estimate realistic pipeline costs, calculations are based on an average of **50 active build/deployment pipelines** per day:
+
+### A. Git Checkouts & Code Clones
+- **Git checkout size**: ~35 MB (complete code repo + files).
+- **Daily Checkout Traffic**: `50 pipelines/day × 35 MB = 1.75 GB / day`.
+- **Monthly Checkout Traffic**: `1.75 GB × 30 days = 52.5 GB / month`.
+
+### B. Container Registry Communication (ECR/GAR Pushes and Pulls)
+- **Image build sizes**: Frontend React (~30 MB compiled) + Backend Go (~15 MB binary compile) = **45 MB total build footprint**.
+- **Container pushes (to registry)**: 50 builds/day × 45 MB = `2.25 GB / day`.
+- **Container pulls (to Kubernetes nodes on deployment)**: Assuming average 10 code deployments/day pushed to the clusters, with 6 target nodes pulling the updated image: `10 deployments × 6 nodes × 45 MB = 2.70 GB / day`.
+- **Monthly Registry Volume**: `(2.25 GB + 2.70 GB) × 30 days = 148.5 GB / month`.
+
+### C. ArgoCD Config Sync & Kubernetes API traffic
+- **ArgoCD polling/sync volume**: Git repository updates are small text commits (~10 KB payload per sync check).
+- **Monthly GitOps Sync Volume**: `~500 sync actions/month × 10 KB = Negligible (< 10 MB / month)`.
+
+### Total Monthly CI/CD Network Traffic Volume: `~201.0 GB / month`
+*(Note: Internal network routing within the same AWS/GCP region ensures registry pulls/pushes don't incur data egress charges, but NAT Gateway processing fees will apply if traffic crosses public internet interfaces).*
+
+---
+
+## 8. Official Pricing Documentation References
 *Link to the saved calculator estimates.*
-- AWS Estimate Link: `___`
-- GCP Estimate Link: `___`
+- AWS Estimate Link: `https://calculator.aws/#/estimate?id=c951bf42ff09ac378be8131e50529d3326162391`
+- GCP Estimate Link: `https://cloud.google.com/products/calculator/estimate/7baf9851-dcce-4277-bf30-adea49ce312b`
+

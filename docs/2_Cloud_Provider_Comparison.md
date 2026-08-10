@@ -62,10 +62,31 @@
 
 ---
 
-## 5. Official Pricing Documentation References
+## 5. Cloud Deployment Models (IaaS, PaaS, SaaS)
+*Explain the differences between IaaS, PaaS, and SaaS, and map which model best suits different infrastructure components.*
+
+### Model Comparison & Key Differences
+- **IaaS (Infrastructure as a Service)**: Provider hosts physical infrastructure (servers, network, storage). You manage the Operating System, runtime, middleware, data, and application. It offers the highest control but requires the most operational effort.
+- **PaaS (Platform as a Service)**: Provider hosts physical infrastructure AND manages the OS, runtime, system patching, and scaling. You only manage database schemas, configurations, and core application code. It cuts maintenance overhead dramatically.
+- **SaaS (Software as a Service)**: Fully packaged and managed user application running on the provider's cloud. You manage only account configs, logins, and users. Zero code or infrastructure maintenance is required.
+
+### Deployment Model Suitability Mapping
+
+| Infrastructure Component | Best Suit-Model | AWS / GCP Service | Suitability Justification |
+| :--- | :--- | :--- | :--- |
+| **K8s Node pools (`main`, `tools`, `monitoring`)** | **IaaS** | EC2 Nodes / Compute Engine | Requires low-level operating system controls (CPU, memory profiles, custom daemonsets) to execute specialized system monitoring tools (Promtail/Alloy) and custom docker engines. |
+| **Container Registry** | **PaaS** | ECR / Artifact Registry | Managed storage/retrieval is sufficient; no custom host management is required to host artifacts. |
+| **Relational Database** | **PaaS** | RDS / Cloud SQL | Relational databases require complex high-availability setups, automated daily backups, and point-in-time recovery. PaaS handles automatic failovers and server patching, reducing risk of database downtime. |
+| **CI/CD Platform** | **SaaS / PaaS** | GitLab Hosted | Utilizing GitLab SaaS saves team engineering time otherwise spend installing, maintaining, and updating the central repository servers. |
+| **Monitoring Stack (Grafana, Prometheus, Loki)** | **IaaS (Self-hosted on K8s)** | Kubernetes Pods | Self-hosted monitoring stack provides maximum flexibility, handles local network statistics scraping directly inside the cluster, and avoids expensive cloud provider egress monitoring charges. |
+
+---
+
+## 6. Official Pricing Documentation References
 - AWS Pricing Calculator: [https://calculator.aws/](https://calculator.aws/)
 - GCP Pricing Calculator: [https://cloud.google.com/products/calculator](https://cloud.google.com/products/calculator)
 - AWS EKS Pricing: [https://aws.amazon.com/eks/pricing/](https://aws.amazon.com/eks/pricing/)
 - GCP GKE Pricing: [https://cloud.google.com/kubernetes-engine/pricing](https://cloud.google.com/kubernetes-engine/pricing)
 - AWS Free Tier: [https://aws.amazon.com/free/](https://aws.amazon.com/free/)
 - GCP Free Tier: [https://cloud.google.com/free](https://cloud.google.com/free)
+

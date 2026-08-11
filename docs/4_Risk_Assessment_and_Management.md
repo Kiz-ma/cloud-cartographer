@@ -14,6 +14,11 @@
 ## 3. Risk Mitigation Approach
 *Identify risks and mitigation strategies.*
 - **Security Challenges**: Moving from local to cloud introduces public internet exposure. We will mitigate this by placing the Backend and Database in **Private Subnets** (hidden networks with no public IP addresses), routing outbound traffic through a NAT Gateway (a secure exit point), and exposing only the Frontend via a public Load Balancer. We will also use Cloud IAM Roles (secure, temporary permission systems) instead of hardcoding access keys.
+- **Secrets & Signing Key Protection**: Baking sensitive files (such as `.env` containing `JWT_KEY` signing keys or database credentials) directly into Docker images is a significant security vulnerability, as configuration layers within images are readable by anyone with access to the container registry. To address this:
+  - **Zero Baked Secrets:** All container images must be built empty of configuration files (no `.env` copying during build cycles).
+  - **Dynamic Runtime Injection:** Application containers will load configurations and keys dynamically from environment variables injected at runtime by the container orchestrator (e.g., Kubernetes).
+  - **Cloud Secrets Manager:** Production secrets (JWT signing keys, database passwords) will be stored in a dedicated cloud secret store (e.g., **AWS Secrets Manager** or **GCP Secret Manager**) and encrypted at rest using KMS (Key Management Service) keys.
+  - **CSI Secrets Store Driver:** Pods will retrieve secrets securely at startup using the Kubernetes Secrets Store CSI Driver or direct IAM-role-authenticated SDK calls, ensuring strict environment isolation and auditable key access.
 - **Testing Methodology**: We will run our Locust load test suite directly against the `test` environment deployed in the cloud to validate that Horizontal Pod Autoscaling (automatic server scaling) functions correctly before migrating production traffic.
 - **High Availability (HA)**: 
   - *Benefits*: Incredible fault tolerance; if an entire datacenter goes offline, the app stays up automatically.

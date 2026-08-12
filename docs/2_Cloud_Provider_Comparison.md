@@ -22,12 +22,12 @@
 *List free tier limitations and durations.*
 
 ### AWS Free Tier
-- **Limitations & Duration**: EC2 (750 hours/month of `t2.micro` or `t3.micro` basic servers), RDS (750 hours/month of `db.t3.micro` database + 20GB storage), ALB Load Balancers (750 hours/month) for the **first 12 months only**. EKS (Kubernetes Control Plane - the brain of the cluster) has **no free tier** ($0.10/hour). 
+- **Limitations & Duration**: EC2 (750 hours/month of `t2.micro` or `t3.micro` basic servers based on [AWS Free Tier EC2](https://aws.amazon.com/free/)), RDS (750 hours/month of `db.t3.micro` database + 20GB storage), ALB Load Balancers (750 hours/month) for the **first 12 months only**. EKS (Kubernetes Control Plane - the brain of the cluster) has **no free tier** ($0.10/hour based on [AWS EKS Pricing](https://aws.amazon.com/eks/pricing/)). 
 - **Usage Caps**: ECR gives 500MB/month free. Data Egress (data sent to the internet) is 100GB/month free perpetually.
 - **Components operating within free tier**: Our baseline backend/frontend could run on a `t3.micro`, but our required **Monitoring stack (Loki/Prometheus) and 3 K8s node groups** will immediately exceed the RAM limits of the free tier and require larger nodes outside the free tier.
 
 ### GCP Free Tier
-- **Limitations & Duration**: Compute Engine (1 `e2-micro` instance/month in specific US regions) free perpetually. GKE provides **one free zonal cluster control plane** per billing account (saving $73/month compared to AWS). Cloud SQL (PostgreSQL) has **no free tier**. Cloud Load Balancing has **no free tier**.
+- **Limitations & Duration**: Compute Engine (1 `e2-micro` instance/month in specific US regions based on [GCP Free Tier Compute](https://cloud.google.com/free)) free perpetually. GKE provides **one free zonal cluster control plane** per billing account saving $73/month compared to AWS based on [GCP GKE Pricing](https://cloud.google.com/kubernetes-engine/pricing). Cloud SQL (PostgreSQL) has **no free tier**. Cloud Load Balancing has **no free tier**.
 - **Usage Caps**: Artifact Registry gives 0.5GB free. Data Egress (Standard Tier) gives 200GB/month free perpetually.
 - **Components operating within free tier**: Only the GKE Zonal cluster control plane and basic Egress will fit within the free tier. The compute nodes and PostgreSQL database will immediately incur costs.
 
@@ -53,12 +53,12 @@
 ## 4. Supplementary / Hidden Costs
 *Identify additional operational costs.*
 
-- **Data Transfer (Ingress/Egress)**: Ingress is free. Egress to the internet costs ~$0.09/GB on both. Cross-AZ traffic (since Prod is High Availability) costs $0.01/GB in both directions between AZs on AWS and GCP.
+- **Data Transfer (Ingress/Egress)**: Ingress is free. Egress to the internet costs ~$0.09/GB on AWS (beyond the perpetual 100GB/month free tier, based on [AWS Data Transfer Pricing](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer)) and ~$0.08/GB on GCP (beyond the perpetual 200GB/month Standard Tier free tier, based on [GCP network egress pricing](https://cloud.google.com/vpc/network-pricing#internet-egress)). Cross-AZ traffic (since Prod is High Availability) costs $0.01/GB in both directions between AZs on AWS and GCP.
 - **Storage Beyond Base Allocation (Backups, log accumulation)**: RDS/Cloud SQL automated backups consume storage. Loki logs stored in S3/GCS will incur storage and PUT/GET request costs.
-- **IP Address Charges (Public IPs)**: Both AWS and GCP charge ~$0.005/hour for in-use Public IPv4 addresses on NAT Gateways and Load Balancers.
-- **Load Balancing and DNS Costs**: ALB/Cloud Load Balancing have a fixed hourly fee (~$16-18/month) PLUS usage fees based on data processed (LCUs). Route53/Cloud DNS charge per hosted zone and per million queries.
-- **API Calls and Request Pricing**: S3/Cloud Storage charge per 1000 PUT/GET requests (relevant for Loki storing logs chunks).
-- **Required Management Services**: NAT Gateways (required since nodes cannot have public IPs) cost ~$32/month fixed + data processing fees on both clouds. EKS Control plane costs $73/month on AWS.
+- **IP Address Charges (Public IPs)**: Both AWS and GCP charge ~$0.005/hour for in-use Public IPv4 addresses on NAT Gateways and Load Balancers (based on [AWS Public IPv4 Pricing](https://aws.amazon.com/vpc/pricing/) and [GCP Public IP Pricing](https://cloud.google.com/vpc/network-pricing#ip-address-pricing)).
+- **Load Balancing and DNS Costs**: ALB/Cloud Load Balancing have a fixed hourly fee (~$16.43/month per ALB and ~$18.25/month per GCP LB forwarding rule group) PLUS usage fees based on data processed (LCUs) (based on [AWS ELB Costs](https://aws.amazon.com/elasticloadbalancing/pricing/) and [GCP LB Costs](https://cloud.google.com/load-balancing/pricing)). Route53/Cloud DNS charge per hosted zone and per million queries.
+- **API Calls and Request Pricing**: S3/Cloud Storage charge per 1000 PUT/GET requests (relevant for Loki storing logs chunks) (based on [AWS S3 Pricing](https://aws.amazon.com/s3/pricing/) and [GCP Storage Pricing](https://cloud.google.com/storage/pricing)).
+- **Required Management Services**: NAT Gateways (required since nodes cannot have public IPs) cost ~$32.85/month fixed hourly fee per NAT gateway on both clouds ($0.045/hour) + data processing fees ($0.045/GB) based on [AWS NAT Gateway Pricing](https://aws.amazon.com/vpc/pricing/) and [GCP Cloud NAT Pricing](https://cloud.google.com/vpc/network-pricing#nat-pricing). EKS Control plane costs $73.00/month on AWS. GKE Control plane costs $73.00/month on GCP (with 1 zonal cluster control plane free per billing account).
 
 ---
 
@@ -83,8 +83,8 @@
 ---
 
 ## 6. Official Pricing Documentation References
-- AWS Pricing Calculator: [https://calculator.aws/](https://calculator.aws/)
-- GCP Pricing Calculator: [https://cloud.google.com/products/calculator](https://cloud.google.com/products/calculator)
+- AWS Pricing Calculator: [https://calculator.aws/](https://calculator.aws/) (Project AWS Estimate: [https://calculator.aws/#/estimate?id=0883118dce09502774d08d15d5cde13a3dcb51e1](https://calculator.aws/#/estimate?id=0883118dce09502774d08d15d5cde13a3dcb51e1))
+- GCP Pricing Calculator: [https://cloud.google.com/products/calculator](https://cloud.google.com/products/calculator) (Project GCP Estimate: [https://cloud.google.com/products/calculator/estimate-preview/CiQzMzg2Yjk3OS05YTI3LTQ0NDctOTkzMy0zZjJjZjU3NWY3ZTIQAQ%3D%3D](https://cloud.google.com/products/calculator/estimate-preview/CiQzMzg2Yjk3OS05YTI3LTQ0NDctOTkzMy0zZjJjZjU3NWY3ZTIQAQ%3D%3D))
 - AWS EKS Pricing: [https://aws.amazon.com/eks/pricing/](https://aws.amazon.com/eks/pricing/)
 - GCP GKE Pricing: [https://cloud.google.com/kubernetes-engine/pricing](https://cloud.google.com/kubernetes-engine/pricing)
 - AWS Free Tier: [https://aws.amazon.com/free/](https://aws.amazon.com/free/)

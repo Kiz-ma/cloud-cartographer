@@ -49,10 +49,13 @@ We calculate egress based on Daily Active Sessions rather than peak load test th
 ---
 
 ## 4. Data Transfer Costs
-*Calculate based on documented traffic patterns.*
-- **Internal Data Transfer**: High traffic observed between the Backend and Database. Kept within the same VPC/AZ (same network and datacenter) where possible to avoid charges, except for Production HA synchronization.
-- **External Egress (Outbound Traffic)**: Serving 1000 simultaneous users' API and static UI traffic is estimated at 200GB/month. On AWS (~$0.09/GB for traffic above 100GB based on [AWS Data Transfer Pricing](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer)) = $9.00. On GCP (Standard Tier, 200GB free based on [GCP Network Egress Pricing](https://cloud.google.com/vpc/network-pricing#internet-egress)) = $0.00.
-- **Cross-AZ Data Transfer**: Production database synchronization and inter-server communication across different datacenters (AZs) will incur ~$0.01/GB in both directions (~$5-10/month) based on [AWS Data Transfer](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer) and [GCP Intra-Region Egress](https://cloud.google.com/vpc/network-pricing#intra-region-egress).
+*Calculated based on documented traffic patterns and load test benchmarks.*
+- **Internal Data Transfer (198 MB load-test DB traffic)**: 
+  - **Single-AZ (Test/Dev)**: 100% free on both AWS and GCP since the backend and database reside in the same zone.
+  - **Multi-AZ (Production)**: Backend pods communicating with the active DB primary in a different zone incur cross-AZ fees ($0.02/GB bidirectional on AWS; $0.01/GB on GCP). For the 198 MB (~0.2 GB) observed under load, the cost is less than half a cent ($0.004). Even scaling this to a high-use month of 50 GB of cross-zone DB traffic, the cost remains negligible at ~$1.00/mo.
+- **External Egress (48.2 MB load-test API response traffic)**: 
+  - Charged at standard outbound rates once free tiers are exceeded. Under load testing, the 48.2 MB of API response egress is **100% free** on both providers since it is far below the perpetual free allowances (100 GB/month on AWS; 200 GB/month Standard Tier on GCP).
+- **Cross-AZ Replication Sync**: Multi-AZ primary-to-secondary DB mirroring is estimated at ~$5.00/mo to sync states across availability zones based on [AWS Data Transfer](https://aws.amazon.com/ec2/pricing/on-demand/#Data_Transfer) and [GCP Intra-Region Egress](https://cloud.google.com/vpc/network-pricing#intra-region-egress).
 
 ---
 
